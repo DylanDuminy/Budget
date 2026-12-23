@@ -80,6 +80,9 @@ input[type=checkbox]{width:20px;height:20px;padding:0;vertical-align:middle;acce
 .addrow{display:flex;gap:8px;margin-top:8px}
 .sp2{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ph{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:17px;font-weight:800;background:none;border:0;color:var(--ink);padding:14px 0 6px;cursor:pointer;text-align:left}
+.ph .ar{color:var(--mut);width:16px}
+.ph .phs{margin-left:auto;font-size:14px;font-weight:400}
 .logo{display:block;width:auto;max-width:100%}
 .badge{font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:1px 8px;white-space:nowrap}
 [hidden]{display:none!important}
@@ -130,7 +133,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;vertical-align:middle;acce
 <button class="btn" data-a="delm">Remove last month</button>
 <button class="btn" data-a="reset">Start over</button>
 </div>
-<p class="hint">Tap a month to open it. Pick a bill from the list or choose “Other…” to name your own. Bills are listed from biggest to smallest, and any bill you name yourself is added to the list for next time. Tick the box next to a bill when you have paid it, and the money left under your salary goes down. Tap the arrow on Food, Meat or a loan to plan your shopping or track the loan. Use “Paid by” to move a bill to the other person. Everything saves to your account automatically.</p>
+<p class="hint">Tap a month to open it. Inside a month, tap a person’s name to close or open their part. Pick a bill from the list or choose “Other…” to name your own. Bills are listed from biggest to smallest, and any bill you name yourself is added to the list for next time. Tick the box next to a bill when you have paid it, and the money left under your salary goes down. Tap the arrow on Food, Meat or a loan to plan your shopping or track the loan. Use “Paid by” to move a bill to the other person. Everything saves to your account automatically.</p>
 <div id="logbox"></div>
 </div>
 <p class="hint" style="text-align:center;margin-top:24px">Version 2 · every month has its own bills</p>
@@ -162,7 +165,7 @@ S.mb.forEach(function(B){B.forEach(function(b){if(!b.id)b.id=uid();if(!b.sl)b.sl
 if(!S.sav)S.sav=[0,1].map(function(){return S.months.map(function(){return 0})});if(!S.bon)S.bon=[0,1].map(function(){return S.months.map(function(){return 0})});if(S.start==null)S.start=0;
 if(!S.list)S.list=PRE.concat(S.custom||[]).filter(function(n,i,a){return a.indexOf(n)===i});
 if(!S.log)S.log=[];if(!S.trash)S.trash=[];S.trash.forEach(function(t){if(t.type==='bill'&&t.e)t.type='billall'});purge()}
-var S=fresh(),OPEN={},UID=null,T=null,sb=null,BID=null,CODE='',LAST='',CM=0,CH=false,CUT=10,EXP={},TOPEN=false,EMAIL='',SEEN=0;
+var S=fresh(),OPEN={},UID=null,T=null,sb=null,BID=null,CODE='',LAST='',CM=0,CH=false,CUT=10,EXP={},TOPEN=false,EMAIL='',SEEN=0,PC={};
 function setOpen(){OPEN={};var i=S.months.indexOf(CUR);OPEN[i<0?0:i]=true;CM=i<0?0:i}
 function R(n){return(n<0?'-':'')+'R'+Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')}
 function ML(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,1).toLocaleString('en-ZA',{month:'short',year:'numeric'})}
@@ -277,12 +280,12 @@ function resort(){var a=document.activeElement,q=null;
 if(a&&a.dataset&&a.dataset.k){q=a.tagName.toLowerCase()+'[data-k="'+a.dataset.k+'"]';['p','e','i'].forEach(function(x){if(a.dataset[x]!=null)q+='[data-'+x+'="'+a.dataset[x]+'"]'})}
 render();if(q){var el=document.querySelector(q);if(el)el.focus()}}
 function person(p,i){
-var h='<h3>'+esc(S.names[p])+' pays</h3><table><tr><td><b>Salary</b></td><td class="am"><input type="number" inputmode="numeric" data-k="inc" data-p="'+p+'" data-i="'+i+'" value="'+S.inc[p][i]+'" aria-label="Salary"></td><td></td></tr><tr><td><b>Bonus</b></td><td class="am"><input type="number" inputmode="numeric" data-k="bon" data-p="'+p+'" data-i="'+i+'" value="'+S.bon[p][i]+'" aria-label="Bonus"></td><td></td></tr><tr class="left"><td>Money left after paid bills</td><td id="hm-'+p+'-'+i+'"></td><td></td></tr>';
+var h='<button class="ph" data-a="tp" data-p="'+p+'" data-i="'+i+'" aria-expanded="'+!PC[p+'-'+i]+'"><span class="ar">'+(PC[p+'-'+i]?'▸':'▾')+'</span>'+esc(S.names[p])+' pays<span class="phs" id="ps-'+p+'-'+i+'"></span></button><div'+(PC[p+'-'+i]?' hidden':'')+'><table><tr><td><b>Salary</b></td><td class="am"><input type="number" inputmode="numeric" data-k="inc" data-p="'+p+'" data-i="'+i+'" value="'+S.inc[p][i]+'" aria-label="Salary"></td><td></td></tr><tr><td><b>Bonus</b></td><td class="am"><input type="number" inputmode="numeric" data-k="bon" data-p="'+p+'" data-i="'+i+'" value="'+S.bon[p][i]+'" aria-label="Bonus"></td><td></td></tr><tr class="left"><td>Money left after paid bills</td><td id="hm-'+p+'-'+i+'"></td><td></td></tr>';
 sorted(p,i).forEach(function(x){var e=x.e,ei=x.ei,ty=btype(e),op=!!EXP[e.id+'-'+i];
 h+='<tr'+(e.p?' class="paid"':'')+'><td class="nm">'+nameCell(e,ei,p,i)+(ty?'<div class="hint" id="sm-'+ei+'-'+i+'" style="margin:4px 0 0"></div>':'')+'</td><td class="am"><input type="number" inputmode="numeric" data-k="amt" data-e="'+ei+'" data-i="'+i+'" value="'+e.a+'" aria-label="'+esc(e.n)+' amount"></td><td style="white-space:nowrap">'+(ty?'<button class="x" data-a="tg" data-e="'+ei+'" data-i="'+i+'" aria-expanded="'+op+'" aria-label="Show details" title="Details">'+(op?'▴':'▾')+'</button>':'')+'<input type="checkbox" data-k="paid" data-e="'+ei+'" data-i="'+i+'"'+(e.p?' checked':'')+' aria-label="Paid" title="Tick when paid"><button class="x" style="font-size:20px" data-a="del" data-e="'+ei+'" data-i="'+i+'" aria-label="Remove bill" title="Remove">×</button></td></tr>'+(ty&&op?panel(e,ei,i,ty):'')});
 h+='<tr><td><b>Put into savings</b></td><td class="am"><input type="number" inputmode="numeric" data-k="sav" data-p="'+p+'" data-i="'+i+'" value="'+S.sav[p][i]+'" aria-label="Put into savings"></td><td></td></tr>';
 h+='<tr class="tot"><td>Total bills</td><td id="t-'+p+'-'+i+'"></td><td></td></tr><tr class="left"><td>Left over without bonus</td><td id="l-'+p+'-'+i+'"></td><td></td></tr><tr class="left"><td>Left over with bonus</td><td id="lb-'+p+'-'+i+'"></td><td></td></tr></table>';
-return h+'<div class="bar"><button class="btn" data-a="add" data-p="'+p+'" data-i="'+i+'">Add a bill for '+esc(S.names[p])+'</button></div>'}
+return h+'<div class="bar"><button class="btn" data-a="add" data-p="'+p+'" data-i="'+i+'">Add a bill for '+esc(S.names[p])+'</button></div></div>'}
 function month(m,i){var o=!!OPEN[i];
 return'<section class="card"><button class="mh" data-a="tog" data-i="'+i+'" aria-expanded="'+o+'"><span class="ar">'+(o?'▾':'▸')+'</span><b>'+ML(m)+'</b>'+(m===CUR?'<span class="now">This month</span>':'')+'<span id="ml-'+i+'"></span></button><div class="mb"'+(o?'':' hidden')+'>'+
 P.map(function(p){return person(p,i)}).join('')+
@@ -292,7 +295,7 @@ S.months.forEach(function(m,i){var ci=0,ce=0,cv=0,cb=0,ch=0,B=S.mb[i];
 P.forEach(function(p){var inc=+S.inc[p][i]||0,bn=+S.bon[p][i]||0,t=0,sv=+S.sav[p][i]||0;
 B.forEach(function(e){if(e.o===p)t+=+e.a||0});
 var pd=0;B.forEach(function(e){if(e.o===p&&e.p)pd+=+e.a||0});ci+=inc;cb+=bn;ce+=t;cv+=sv;ch+=inc+bn-pd;$('hm-'+p+'-'+i).innerHTML=pill(inc+bn-pd);
-$('t-'+p+'-'+i).textContent=R(t);$('l-'+p+'-'+i).innerHTML=pill(inc-t-sv);$('lb-'+p+'-'+i).innerHTML=pill(inc+bn-t-sv)});
+$('t-'+p+'-'+i).textContent=R(t);$('l-'+p+'-'+i).innerHTML=pill(inc-t-sv);$('lb-'+p+'-'+i).innerHTML=pill(inc+bn-t-sv);$('ps-'+p+'-'+i).innerHTML=pill(inc-t-sv)});
 var cp=0;B.forEach(function(e){if(!e.p)cp+=+e.a||0});$('cp-'+i).textContent=R(cp);$('ch-'+i).innerHTML=pill(ch);
 run+=cv;
 $('ci-'+i).textContent=R(ci);$('cb-'+i).textContent=R(cb);$('ce-'+i).textContent=R(ce);$('cv-'+i).textContent=R(cv);
@@ -361,6 +364,7 @@ var nb={id:uid(),n:'Loan '+(cnt+1),loan:true,c:true,o:src.o,a:0,p:false,sl:[]};L
 var nf=document.querySelector('input[data-k="name"][data-e="'+(LB.length-1)+'"][data-i="'+mi1+'"]');if(nf){nf.focus();nf.select()}return}
 if(a==='tf'){var tk=+b.dataset.n;if(!confirm('Delete this for good? You will not be able to get it back.'))return;logIt('deleted for good: '+describe(S.trash[tk]));S.trash.splice(tk,1);save();render();return}
 if(a==='tx'){if(!confirm('Delete everything in Recently deleted for good? You will not be able to get any of it back.'))return;S.trash=[];logIt('emptied Recently deleted');save();render();return}
+if(a==='tp'){var pk=b.dataset.p+'-'+b.dataset.i;PC[pk]=!PC[pk];render();return}
 if(a==='tg'){var k2=bill(b).id+'-'+b.dataset.i;EXP[k2]=!EXP[k2];render();return}
 if(a==='sa'){var ee=+b.dataset.e,ii=+b.dataset.i,nn=$('sn-'+ee+'-'+ii),pp=$('sp-'+ee+'-'+ii),nm2=nn.value.trim(),pv=+pp.value;
 if(!nm2){nn.focus();return}
